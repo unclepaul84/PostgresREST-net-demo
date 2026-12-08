@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: postgres:17.7-alpine
+    environment:
+      POSTGRES_DB: portfolio
+      POSTGRES_USER: portfolio
+      POSTGRES_PASSWORD: portfolio
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portfolio -d portfolio"]
+      interval: 2s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+
+  api:
+    build:
+      context: https://github.com/unclepaul84/PostgresREST-net.git#c29e601135e96901986ff43f8819d482e7ab5efa
+      dockerfile: Dockerfile
+    environment:
+      POSTGRES_REST_DB_CONNECTION: Host=postgres;Database=portfolio;Username=portfolio;Password=portfolio
+      POSTGRES_REST_SCHEMA: public
+      ASPNETCORE_URLS: http://0.0.0.0:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ticker:
+    build:
+      context: ./ticker
+    environment:
+      DATABASE_URL: postgres://portfolio:portfolio@postgres:5432/portfolio
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:80"
+    depends_on:
+      - api
+
+volumes:
+  postgres-data:

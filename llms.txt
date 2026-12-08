@@ -1,0 +1,30 @@
+# React Admin PostgresREST-net demo
+
+> Stock portfolio demo using React Admin and a custom data provider that calls PostgresREST-net.
+
+## Start
+
+Run `docker compose up --build`, then open `http://localhost:3000`.
+
+## Architecture
+
+- `frontend/src/dataProvider/postgresRestDataProvider.ts`: React Admin adapter.
+- `frontend/src/positions.tsx`: portfolio CRUD resource.
+- `frontend/src/priceTicks.tsx`: live quote resource.
+- `ticker/src/index.js`: updates sample PostgreSQL prices every two seconds.
+- `db/schema.sql`: schema and seed rows.
+- `compose.yml`: PostgreSQL, PostgresREST-net, ticker, and nginx services.
+
+## API contract
+
+React Admin list calls become:
+`GET /api/{resource}?limit=N&offset=N&order_by=field&order_dir=ASC`.
+The response is an array; total count is read from `X-Total-Count`.
+Record calls use `/api/{resource}?id=...`; writes use POST, PUT, and DELETE.
+PostgresREST-net responses contain a synthetic string `id`, which must not be
+sent back in create or update payloads.
+
+## Validation
+
+Run `cd frontend && npm test && npm run build`.
+Run the complete application with `docker compose up --build`.
